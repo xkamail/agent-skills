@@ -1,12 +1,12 @@
 ---
 description: Pattern for a Go HTTP client that calls an arpc service and unwraps its envelope
-appliesWhen: a package defines a typed client that POSTs JSON to an arpc service and decodes the `{ok, result, error}` envelope (e.g. service-to-service calls, CLI/worker calling the partner/backoffice API)
+appliesWhen: a package defines a typed client that POSTs JSON to an arpc service and decodes the `{ok, result, error}` envelope (e.g. service-to-service calls, a CLI or worker calling another service's API)
 ---
 
 # arpc HTTP Client Pattern
 
 Use when building a typed Go client over an arpc service (one that returns the
-`{ok, result, error}` envelope). Reference implementation: `api/pkg/partner/client.go`.
+`{ok, result, error}` envelope).
 
 ## Shape
 
@@ -15,9 +15,9 @@ Use when building a typed Go client over an arpc service (one that returns the
 - **`invoke` is a METHOD on the client**, not a package-level generic function:
   `func (c *Client) invoke(ctx context.Context, method string, body, out any) error`.
   Go methods can't take type parameters, so decode into `out any` rather than a generic `[T]`.
-- **The arpc method name IS the path segment** — `c.baseURL + "/" + method` (e.g. `match.list`).
+- **The arpc method name IS the path segment** — `c.baseURL + "/" + method` (e.g. `booking.list`).
   Do not pass a separate `path` argument.
-- **One exported method per arpc call** (e.g. `ListMatches`, `FindByRoomMatchID`, `SetGameResult`),
+- **One exported method per arpc call** (e.g. `ListBookings`, `FindByRoomID`, `SetCheckInTime`),
   each wrapping `invoke`. Define the request body as a small inline anonymous struct with json
   tags; pass a local result struct (or `nil` to discard) as `out`.
 
@@ -49,13 +49,13 @@ type Client struct {
 
 func NewClient(baseURL, apiKey string) *Client { return &Client{baseURL: baseURL, apiKey: apiKey} }
 
-func (c *Client) ListMatches(ctx context.Context, tournamentID string) ([]Match, error) {
+func (c *Client) ListBookings(ctx context.Context, roomID string) ([]Booking, error) {
 	var r struct {
-		Items []Match `json:"items"`
+		Items []Booking `json:"items"`
 	}
-	err := c.invoke(ctx, "match.list", struct {
-		TournamentID string `json:"tournamentId"`
-	}{TournamentID: tournamentID}, &r)
+	err := c.invoke(ctx, "booking.list", struct {
+		RoomID string `json:"roomId"`
+	}{RoomID: roomID}, &r)
 	if err != nil {
 		return nil, err
 	}
